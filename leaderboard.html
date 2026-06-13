@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title id="siteTitle">Arena Leaderboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080a0f;--surface:#0f1117;--card:#161b26;--border:#1e2535;
+  --border-hover:#2e3a52;--accent:#6c8fff;--gold:#f6c90e;
+  --silver:#9eb3cc;--bronze:#d4845a;--text:#e8edf8;--sub:#8a93a8;
+  --muted:#4a5268;--green:#34d399;--red:#f87171;--input:#0d1018;
+}
+[data-theme="light"]{
+  --bg:#f0f2f7;--surface:#fff;--card:#f7f9fc;--border:#dde2ee;
+  --border-hover:#b4bdd4;--text:#111827;--sub:#4b5563;--muted:#9ca3af;--input:#e8edf6;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;transition:background .3s,color .3s}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:100;backdrop-filter:blur(12px)}
+.logo{font-weight:800;font-size:1.1rem;letter-spacing:-.03em;display:flex;align-items:center;gap:.5rem}
+.logo-icon{width:32px;height:32px;border-radius:8px;object-fit:cover;display:none}
+.logo-icon.visible{display:inline-block}
+.logo span{color:var(--accent)}
+.topbar-right{display:flex;align-items:center;gap:.75rem}
+.theme-btn{background:none;border:1px solid var(--border);color:var(--sub);padding:.4rem .6rem;border-radius:8px;cursor:pointer;font-size:1rem;transition:all .2s}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.user-chip{display:flex;align-items:center;gap:.5rem;background:var(--card);border:1px solid var(--border);padding:.35rem .8rem .35rem .4rem;border-radius:50px;font-size:.82rem;font-weight:600}
+.chip-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;background:var(--border);overflow:hidden}
+.chip-avatar img{width:100%;height:100%;object-fit:cover}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--red);padding:.35rem .7rem;border-radius:8px;cursor:pointer;font-size:.78rem;font-weight:600;transition:all .2s}
+.logout-btn:hover{background:rgba(248,113,113,.1)}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;transform:translateY(16px);transition:transform .25s}
+.overlay.show .modal{transform:translateY(0)}
+.modal-title{font-size:1.3rem;font-weight:800;margin-bottom:.3rem;letter-spacing:-.03em}
+.modal-sub{font-size:.82rem;color:var(--sub);margin-bottom:1.4rem}
+.tabs{display:flex;gap:.5rem;margin-bottom:1.4rem}
+.tab{flex:1;padding:.55rem;border-radius:10px;border:1px solid var(--border);background:none;color:var(--sub);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.field{margin-bottom:.9rem}
+.field label{display:block;font-size:.74rem;font-weight:700;color:var(--sub);margin-bottom:.35rem;letter-spacing:.05em;text-transform:uppercase}
+.field input{width:100%;background:var(--input);border:1px solid var(--border);border-radius:10px;padding:.65rem .9rem;color:var(--text);font-size:.88rem;font-family:inherit;outline:none;transition:border-color .2s}
+.field input:focus{border-color:var(--accent)}
+.submit-btn{width:100%;padding:.8rem;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s;margin-top:.4rem}
+.submit-btn:hover{opacity:.85}
+.modal-err{color:var(--red);font-size:.8rem;margin-top:.6rem;min-height:1rem}
+
+/* Avatar upload */
+.avatar-upload{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+.upload-circle{width:64px;height:64px;border-radius:50%;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:1.6rem;cursor:pointer;overflow:hidden;transition:border-color .2s;flex-shrink:0;background:var(--input)}
+.upload-circle:hover{border-color:var(--accent)}
+.upload-circle img{width:100%;height:100%;object-fit:cover}
+.upload-hint{font-size:.76rem;color:var(--sub);line-height:1.5}
+.upload-hint strong{color:var(--text)}
+#avatarInput,#logoInput{display:none}
+
+/* DIVISI SELECTOR */
+.divisi-section{margin-bottom:1rem}
+.divisi-section-label{font-size:.74rem;font-weight:700;color:var(--sub);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:.2rem}
+.divisi-optional-note{font-size:.72rem;color:var(--muted);font-style:italic;margin-bottom:.6rem;display:block}
+.divisi-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.divisi-btn{background:var(--input);border:1.5px solid var(--border);border-radius:10px;padding:.55rem .7rem;color:var(--sub);font-size:.85rem;font-weight:600;cursor:pointer;transition:all .18s;text-align:left;display:flex;align-items:center;gap:.45rem;font-family:inherit;width:100%}
+.divisi-btn:hover{border-color:var(--border-hover);color:var(--text)}
+.divisi-btn.d-RSOF.selected{border-color:#e53e3e;background:rgba(229,62,62,.08);color:#e53e3e}
+.divisi-btn.d-CHARLIE.selected{border-color:var(--accent);background:rgba(108,143,255,.1);color:var(--accent)}
+.divisi-btn.d-BRAVO.selected{border-color:#63b3ed;background:rgba(99,179,237,.08);color:#63b3ed}
+.divisi-btn.d-ALPHA.selected{border-color:#f6c90e;background:rgba(246,201,14,.08);color:#f6c90e}
+.divisi-btn.none-btn{grid-column:1/-1;justify-content:center;font-style:italic;font-size:.78rem;color:var(--muted)}
+.divisi-btn.none-btn.selected{border-color:var(--muted);background:rgba(74,82,104,.1);color:var(--sub)}
+
+/* Badge divisi */
+.div-badge{font-size:.63rem;font-weight:700;padding:1px 7px;border-radius:20px;display:inline-block;vertical-align:middle;margin-left:.3rem}
+.div-RSOF{background:rgba(229,62,62,.13);color:#e53e3e}
+.div-CHARLIE{background:rgba(108,143,255,.13);color:var(--accent)}
+.div-BRAVO{background:rgba(99,179,237,.12);color:#63b3ed}
+.div-ALPHA{background:rgba(246,201,14,.12);color:#f6c90e}
+
+/* MAIN */
+main{max-width:760px;margin:0 auto;padding:1.5rem 1rem 4rem}
+
+/* Hero */
+.hero{text-align:center;margin-bottom:2rem}
+.hero-logo{width:72px;height:72px;border-radius:16px;object-fit:cover;margin:0 auto .8rem;display:none;border:2px solid var(--border)}
+.hero-logo.visible{display:block}
+.hero h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.04em}
+.hero h1 span{color:var(--accent)}
+.hero-sub{color:var(--sub);font-size:.88rem;margin-top:.4rem}
+
+/* Search */
+.search-bar{position:relative;margin-bottom:1rem}
+.search-bar input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.75rem 1rem .75rem 2.8rem;color:var(--text);font-size:.9rem;font-family:inherit;outline:none;transition:border-color .2s}
+.search-bar input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+
+/* Filter divisi */
+.div-filters{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.div-filter{background:var(--card);border:1px solid var(--border);color:var(--sub);padding:.32rem .75rem;border-radius:20px;font-size:.76rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.div-filter:hover{border-color:var(--border-hover);color:var(--text)}
+.div-filter.active{border-color:var(--accent);color:var(--accent);background:rgba(108,143,255,.08)}
+
+/* Season bar */
+.season-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.8rem;flex-wrap:wrap;gap:.8rem}
+.season-info{font-size:.8rem;color:var(--sub)}
+.season-info strong{color:var(--text)}
+.reset-countdown{font-family:'JetBrains Mono',monospace;font-size:.78rem;background:var(--card);border:1px solid var(--border);padding:.3rem .75rem;border-radius:20px;color:var(--accent)}
+
+/* Podium */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:1rem;margin-bottom:2rem}
+.podium-card{flex:1;max-width:200px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.2rem .8rem 1rem;text-align:center;position:relative;transition:transform .2s}
+.podium-card:hover{transform:translateY(-5px)}
+.podium-card.p1{border-color:rgba(246,201,14,.35);box-shadow:0 0 30px rgba(246,201,14,.07);order:2;padding-top:1.9rem}
+.podium-card.p2{order:1}
+.podium-card.p3{order:3}
+.crown{font-size:1.5rem;position:absolute;top:-1rem;left:50%;transform:translateX(-50%)}
+.p-avatar{width:56px;height:56px;border-radius:50%;margin:0 auto .6rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:var(--border);overflow:hidden}
+.p-avatar img{width:100%;height:100%;object-fit:cover}
+.p1 .p-avatar{width:66px;height:66px;border:2px solid var(--gold)}
+.p2 .p-avatar{border:2px solid var(--silver)}
+.p3 .p-avatar{border:2px solid var(--bronze)}
+.p-badge{font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:.45rem}
+.p1 .p-badge{background:rgba(246,201,14,.12);color:var(--gold)}
+.p2 .p-badge{background:rgba(158,179,204,.1);color:var(--silver)}
+.p3 .p-badge{background:rgba(212,132,90,.12);color:var(--bronze)}
+.p-name{font-weight:700;font-size:.88rem;margin-bottom:.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-score{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--sub);margin-bottom:.25rem}
+.you-tag{display:inline-block;font-size:.62rem;background:rgba(108,143,255,.15);color:var(--accent);padding:1px 6px;border-radius:4px;margin-left:4px;font-weight:700}
+
+/* Table */
+.th-row{display:grid;grid-template-columns:44px 1fr 100px 72px;padding:0 1rem .6rem;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.th-row .r{text-align:right}
+.lb-row{display:grid;grid-template-columns:44px 1fr 100px 72px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.75rem 1rem;margin-bottom:.45rem;transition:border-color .15s,transform .15s}
+.lb-row:hover{border-color:var(--border-hover);transform:translateX(3px)}
+.lb-row.is-you{border-color:rgba(108,143,255,.3);background:rgba(108,143,255,.04)}
+.rank-num{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--muted);font-weight:700}
+.player-cell{display:flex;align-items:center;gap:.65rem;min-width:0}
+.mini-av{width:34px;height:34px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;overflow:hidden}
+.mini-av img{width:100%;height:100%;object-fit:cover}
+.pname{font-weight:600;font-size:.88rem;display:flex;align-items:center;flex-wrap:wrap;gap:.25rem}
+.ptag{font-size:.7rem;color:var(--muted)}
+.score-cell{font-family:'JetBrains Mono',monospace;font-size:.88rem;font-weight:700;text-align:right}
+.delta-cell{font-family:'JetBrains Mono',monospace;font-size:.75rem;text-align:right}
+.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--muted)}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-state .big{font-size:2.5rem;margin-bottom:.6rem}
+
+/* Admin panel */
+.admin-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.2rem 1.4rem;margin-bottom:1.5rem}
+.admin-title{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--sub);margin-bottom:1rem}
+.admin-section{margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.admin-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.admin-section-label{font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;display:block}
+.admin-row{display:flex;gap:.6rem;flex-wrap:wrap}
+.admin-input{flex:1;min-width:130px;background:var(--input);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;color:var(--text);font-size:.85rem;font-family:inherit;outline:none;transition:border-color .2s}
+.admin-input:focus{border-color:var(--accent)}
+.admin-btn{padding:.5rem 1rem;border-radius:8px;border:none;font-size:.82rem;font-weight:700;cursor:pointer;transition:opacity .2s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-warning{background:#f59e0b;color:#000}
+.btn-green{background:var(--green);color:#000}
+.admin-btn:hover{opacity:.8}
+
+/* logo upload preview */
+.logo-preview-wrap{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
+.logo-preview{width:48px;height:48px;border-radius:10px;border:1.5px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;overflow:hidden;background:var(--input);flex-shrink:0;transition:border-color .2s}
+.logo-preview:hover{border-color:var(--accent)}
+.logo-preview img{width:100%;height:100%;object-fit:cover}
+
+/* Toast */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.75rem 1.1rem;font-size:.85rem;font-weight:600;z-index:500;transform:translateY(80px);opacity:0;transition:all .3s;max-width:280px;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:var(--green);color:var(--green)}
+.toast.error{border-color:var(--red);color:var(--red)}
+.toast.info{border-color:var(--accent);color:var(--accent)}
+
+@media(max-width:480px){
+  .th-row,.lb-row{grid-template-columns:36px 1fr 82px 56px}
+  .podium{gap:.5rem}
+  .podium-card{padding:.9rem .5rem .8rem}
+  .p1 .p-avatar{width:56px;height:56px}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <img class="logo-icon" id="logoTopbar" src="" alt="logo"/>
+    <span id="logoText">⚡ <span>Arena</span>Board</span>
+  </div>
+  <div class="topbar-right">
+    <button class="theme-btn" id="themeToggle" title="Toggle tema">🌙</button>
+    <div id="userChip" class="user-chip" style="display:none">
+      <div class="chip-avatar" id="chipAv">👤</div>
+      <span id="chipName">—</span>
+    </div>
+    <button class="logout-btn" id="logoutBtn" style="display:none">Keluar</button>
+  </div>
+</header>
+
+<!-- AUTH MODAL -->
+<div class="overlay show" id="authOverlay">
+  <div class="modal">
+    <div class="modal-title">👋 Selamat datang</div>
+    <div class="modal-sub">Masuk atau daftar untuk ikut leaderboard</div>
+    <div class="tabs">
+      <button class="tab active" id="tabLogin" onclick="switchTab('login')">Masuk</button>
+      <button class="tab" id="tabReg" onclick="switchTab('register')">Daftar</button>
+    </div>
+
+    <!-- Login -->
+    <div id="loginForm">
+      <div class="field"><label>Username</label><input type="text" id="loginUser" placeholder="username kamu" autocomplete="username"/></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password"/></div>
+      <button class="submit-btn" onclick="doLogin()">Masuk →</button>
+    </div>
+
+    <!-- Register -->
+    <div id="registerForm" style="display:none">
+      <div class="avatar-upload">
+        <div class="upload-circle" id="uploadCircle" onclick="document.getElementById('avatarInput').click()">
+          <span id="uploadEmoji">📷</span>
+        </div>
+        <div class="upload-hint"><strong>Foto profil</strong><br>Klik untuk upload<br>JPG / PNG · maks 2 MB</div>
+        <input type="file" id="avatarInput" accept="image/*" onchange="handleAvatar(event)"/>
+      </div>
+
+      <div class="field"><label>Username</label><input type="text" id="regUser" placeholder="pilih username unik" autocomplete="username"/></div>
+      <div class="field"><label>Password</label><input type="password" id="regPass" placeholder="min 6 karakter" autocomplete="new-password"/></div>
+      <div class="field"><label>Konfirmasi Password</label><input type="password" id="regPass2" placeholder="ulangi password" autocomplete="new-password"/></div>
+
+      <!-- DIVISI -->
+      <div class="divisi-section">
+        <span class="divisi-section-label">Divisi</span>
+        <span class="divisi-optional-note">✱ Kosongkan saja jika tidak memasuki divisi</span>
+        <div class="divisi-grid">
+          <button type="button" class="divisi-btn d-RSOF" data-div="RSOF" onclick="selectDivisi('RSOF')">☠️ RSOF</button>
+          <button type="button" class="divisi-btn d-CHARLIE" data-div="CHARLIE" onclick="selectDivisi('CHARLIE')">🦅 CHARLIE</button>
+          <button type="button" class="divisi-btn d-BRAVO" data-div="BRAVO" onclick="selectDivisi('BRAVO')">⚓ BRAVO</button>
+          <button type="button" class="divisi-btn d-ALPHA" data-div="ALPHA" onclick="selectDivisi('ALPHA')">⚡ ALPHA</button>
+          <button type="button" class="divisi-btn none-btn selected" data-div="" onclick="selectDivisi('')">— Tidak ada divisi</button>
+        </div>
+      </div>
+
+      <button class="submit-btn" onclick="doRegister()">Buat akun →</button>
+    </div>
+
+    <div class="modal-err" id="authErr"></div>
+  </div>
+</div>
+
+<!-- ADD POINTS MODAL -->
+<div class="overlay" id="addPtsOverlay">
+  <div class="modal">
+    <div class="modal-title">➕ Tambah Poin</div>
+    <div class="modal-sub">Untuk <strong id="targetUserLabel">—</strong></div>
+    <div class="field"><label>Jumlah Poin</label><input type="number" id="ptsInput" placeholder="contoh: 500" min="0"/></div>
+    <div style="display:flex;gap:.6rem;margin-top:.4rem">
+      <button class="submit-btn" style="background:var(--green)" onclick="confirmAddPts()">Simpan</button>
+      <button class="submit-btn" style="background:var(--border);color:var(--text)" onclick="closeAddPts()">Batal</button>
+    </div>
+    <div class="modal-err" id="ptsErr"></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main id="mainContent" style="display:none">
+
+  <!-- Admin panel -->
+  <div class="admin-panel" id="adminPanel" style="display:none">
+    <div class="admin-title">⚙️ Panel Admin</div>
+
+    <!-- Kelola User -->
+    <div class="admin-section">
+      <span class="admin-section-label">👤 Kelola User</span>
+      <div class="admin-row">
+        <input class="admin-input" id="adminTarget" placeholder="username target"/>
+        <button class="admin-btn btn-primary" onclick="openAddPts()">+ Tambah Poin</button>
+        <button class="admin-btn btn-danger" onclick="adminDelete()">Hapus User</button>
+        <button class="admin-btn btn-warning" onclick="adminReset()">Reset Semua Poin</button>
+      </div>
+    </div>
+
+    <!-- Ubah Nama Website -->
+    <div class="admin-section">
+      <span class="admin-section-label">✏️ Nama Website</span>
+      <div class="admin-row">
+        <input class="admin-input" id="siteNameInput" placeholder="contoh: My Squad Board"/>
+        <button class="admin-btn btn-green" onclick="saveSiteName()">Simpan Nama</button>
+      </div>
+    </div>
+
+    <!-- Ubah Logo -->
+    <div class="admin-section">
+      <span class="admin-section-label">🖼️ Logo Website</span>
+      <div class="logo-preview-wrap">
+        <div class="logo-preview" id="logoPreviewAdmin" onclick="document.getElementById('logoInput').click()">
+          <span id="logoPreviewEmoji">🖼️</span>
+        </div>
+        <div class="upload-hint"><strong>Klik untuk upload logo</strong><br>JPG / PNG · disarankan kotak<br>Akan muncul di topbar & hero</div>
+        <input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(event)"/>
+      </div>
+      <div class="admin-row">
+        <button class="admin-btn btn-danger" onclick="removeLogo()">Hapus Logo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <img class="hero-logo" id="heroLogo" src="" alt="logo"/>
+    <h1 id="heroTitle">Arena<span>Board</span></h1>
+    <p class="hero-sub" id="heroSub">Kompetisi dimulai · Buktikan kemampuanmu</p>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Cari username..." oninput="renderBoard()"/>
+  </div>
+
+  <!-- Filter Divisi -->
+  <div class="div-filters">
+    <button class="div-filter active" data-df="" onclick="setDivFilter(this,'')">Semua</button>
+    <button class="div-filter" data-df="RSOF" onclick="setDivFilter(this,'RSOF')">☠️ RSOF</button>
+    <button class="div-filter" data-df="CHARLIE" onclick="setDivFilter(this,'CHARLIE')">🦅 CHARLIE</button>
+    <button class="div-filter" data-df="BRAVO" onclick="setDivFilter(this,'BRAVO')">⚓ BRAVO</button>
+    <button class="div-filter" data-df="ALPHA" onclick="setDivFilter(this,'ALPHA')">⚡ ALPHA</button>
+    <button class="div-filter" data-df="none" onclick="setDivFilter(this,'none')">— Tanpa Divisi</button>
+  </div>
+
+  <!-- Season bar -->
+  <div class="season-bar">
+    <div class="season-info">Poin direset setiap <strong>Senin 00:00</strong></div>
+    <div class="reset-countdown" id="countdown">—</div>
+  </div>
+
+  <!-- Podium -->
+  <div class="podium" id="podium"></div>
+
+  <!-- Table -->
+  <div class="th-row">
+    <span>#</span><span>Pemain</span><span class="r">Poin</span><span class="r">Delta</span>
+  </div>
+  <div id="boardRows"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){localStorage.setItem(k,JSON.stringify(v))},del(k){localStorage.removeItem(k)}};
+
+let users        = LS.get('lb_users')     || {};
+let session      = LS.get('lb_session')   || null;
+let lastReset    = LS.get('lb_lastreset') || 0;
+let siteSettings = LS.get('lb_settings')  || {name:'ArenaBoard', logo:null};
+let pendingAvatar= null;
+let addPtsTarget = null;
+let selectedDivisi = '';
+let divFilter      = '';
+const ADMIN = 'admin';
+const DIV_ICONS = {RSOF:'☠️',CHARLIE:'🦅',BRAVO:'⚓',ALPHA:'⚡'};
+
+if(!users[ADMIN]){users[ADMIN]={pass:'admin123',pts:0,avatar:null,divisi:'',joined:Date.now()};LS.set('lb_users',users);}
+
+/* weekly reset */
+function checkReset(){
+  const now=new Date(),day=now.getDay();
+  const mon=new Date(now);mon.setDate(now.getDate()-((day+6)%7));mon.setHours(0,0,0,0);
+  if(mon.getTime()>lastReset){Object.keys(users).forEach(u=>users[u].pts=0);lastReset=mon.getTime();LS.set('lb_users',users);LS.set('lb_lastreset',lastReset);}
+}
+checkReset();
+
+/* countdown */
+function updateCountdown(){
+  const now=new Date(),day=now.getDay(),diff=((8-day)%7)||7;
+  const next=new Date(now);next.setDate(now.getDate()+diff);next.setHours(0,0,0,0);
+  const ms=next-now,h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000);
+  const el=document.getElementById('countdown');if(el)el.textContent=`Reset dalam ${h}j ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}d`;
+}
+setInterval(updateCountdown,1000);updateCountdown();
+
+/* theme */
+let dark=(LS.get('lb_theme')!=='light');
+function applyTheme(){document.documentElement.setAttribute('data-theme',dark?'dark':'light');document.getElementById('themeToggle').textContent=dark?'🌙':'☀️';LS.set('lb_theme',dark?'dark':'light');}
+applyTheme();
+document.getElementById('themeToggle').onclick=()=>{dark=!dark;applyTheme();};
+
+/* toast */
+let toastTimer;
+function showToast(msg,type='info'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800);}
+
+/* tabs */
+function switchTab(tab){
+  document.getElementById('loginForm').style.display=tab==='login'?'':'none';
+  document.getElementById('registerForm').style.display=tab==='register'?'':'none';
+  document.getElementById('tabLogin').classList.toggle('active',tab==='login');
+  document.getElementById('tabReg').classList.toggle('active',tab==='register');
+  document.getElementById('authErr').textContent='';
+}
+
+/* divisi */
+function selectDivisi(val){
+  selectedDivisi=val;
+  document.querySelectorAll('.divisi-btn').forEach(b=>b.classList.toggle('selected',b.dataset.div===val));
+}
+function setDivFilter(el,val){
+  divFilter=val;
+  document.querySelectorAll('.div-filter').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderBoard();
+}
+
+/* avatar */
+function handleAvatar(e){
+  const file=e.target.files[0];if(!file)return;
+  if(file.size>2*1024*1024){showErr('authErr','File terlalu besar (maks 2 MB)');return;}
+  const r=new FileReader();
+  r.onload=ev=>{pendingAvatar=ev.target.result;document.getElementById('uploadCircle').innerHTML=`<img src="${pendingAvatar}" alt="preview"/>`;};
+  r.readAsDataURL(file);
+}
+function showErr(id,msg){document.getElementById(id).textContent=msg;}
+
+/* ── SITE SETTINGS ── */
+function applySiteSettings(){
+  const n=siteSettings.name||'ArenaBoard';
+  const l=siteSettings.logo||null;
+  // title
+  document.getElementById('siteTitle').textContent=n;
+  document.getElementById('heroTitle').innerHTML=n+'<span style="color:var(--accent)"></span>';
+  document.getElementById('heroTitle').textContent=n;
+  // topbar logo text
+  document.getElementById('logoText').innerHTML=l?n:`⚡ <span>${n}</span>`;
+  // topbar icon
+  const topIcon=document.getElementById('logoTopbar');
+  if(l){topIcon.src=l;topIcon.classList.add('visible');}else{topIcon.classList.remove('visible');}
+  // hero logo
+  const heroLogo=document.getElementById('heroLogo');
+  if(l){heroLogo.src=l;heroLogo.classList.add('visible');}else{heroLogo.classList.remove('visible');}
+  // admin preview
+  if(document.getElementById('logoPreviewAdmin')){
+    const pa=document.getElementById('logoPreviewAdmin');
+    if(l){pa.innerHTML=`<img src="${l}" alt="logo"/>`;} else{pa.innerHTML=`<span id="logoPreviewEmoji">🖼️</span>`;}
+  }
+  // admin input placeholder
+  const inp=document.getElementById('siteNameInput');
+  if(inp)inp.placeholder=n;
+}
+
+function saveSiteName(){
+  const v=document.getElementById('siteNameInput').value.trim();
+  if(!v){showToast('Nama tidak boleh kosong','error');return;}
+  siteSettings.name=v;LS.set('lb_settings',siteSettings);
+  applySiteSettings();showToast('Nama website diperbarui ✅','success');
+  document.getElementById('siteNameInput').value='';
+}
+
+function handleLogoUpload(e){
+  const file=e.target.files[0];if(!file)return;
+  if(file.size>3*1024*1024){showToast('File terlalu besar (maks 3 MB)','error');return;}
+  const r=new FileReader();
+  r.onload=ev=>{
+    siteSettings.logo=ev.target.result;LS.set('lb_settings',siteSettings);
+    applySiteSettings();showToast('Logo berhasil diupload ✅','success');
+  };
+  r.readAsDataURL(file);
+}
+function removeLogo(){
+  siteSettings.logo=null;LS.set('lb_settings',siteSettings);
+  applySiteSettings();showToast('Logo dihapus','info');
+}
+
+/* register */
+function doRegister(){
+  const u=document.getElementById('regUser').value.trim().toLowerCase();
+  const p=document.getElementById('regPass').value;
+  const p2=document.getElementById('regPass2').value;
+  if(!u){showErr('authErr','Username wajib diisi');return;}
+  if(!/^[a-z0-9_]{3,20}$/.test(u)){showErr('authErr','3–20 karakter, huruf kecil/angka/_');return;}
+  if(users[u]){showErr('authErr','Username sudah dipakai');return;}
+  if(p.length<6){showErr('authErr','Password min 6 karakter');return;}
+  if(p!==p2){showErr('authErr','Password tidak cocok');return;}
+  users[u]={pass:p,pts:0,avatar:pendingAvatar||null,divisi:selectedDivisi||'',joined:Date.now()};
+  LS.set('lb_users',users);
+  session=u;LS.set('lb_session',u);
+  pendingAvatar=null;selectedDivisi='';
+  document.querySelectorAll('.divisi-btn').forEach(b=>b.classList.toggle('selected',b.dataset.div===''));
+  document.getElementById('uploadCircle').innerHTML='<span id="uploadEmoji">📷</span>';
+  enterApp();showToast('Akun berhasil dibuat! 🎉','success');
+}
+
+/* login */
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim().toLowerCase();
+  const p=document.getElementById('loginPass').value;
+  if(!users[u]){showErr('authErr','Username tidak ditemukan');return;}
+  if(users[u].pass!==p){showErr('authErr','Password salah');return;}
+  session=u;LS.set('lb_session',u);
+  enterApp();showToast(`Halo, ${u}! 👋`,'success');
+}
+
+/* enter app */
+function enterApp(){
+  document.getElementById('authOverlay').classList.remove('show');
+  document.getElementById('mainContent').style.display='';
+  document.getElementById('logoutBtn').style.display='';
+  document.getElementById('userChip').style.display='flex';
+  document.getElementById('chipName').textContent=session;
+  const av=document.getElementById('chipAv');
+  if(users[session]?.avatar)av.innerHTML=`<img src="${users[session].avatar}" alt="av"/>`;else av.textContent='👤';
+  if(session===ADMIN){document.getElementById('adminPanel').style.display='';applySiteSettings();}
+  applySiteSettings();
+  renderBoard();
+}
+
+/* logout */
+document.getElementById('logoutBtn').onclick=()=>{
+  session=null;LS.del('lb_session');
+  document.getElementById('authOverlay').classList.add('show');
+  document.getElementById('mainContent').style.display='none';
+  document.getElementById('logoutBtn').style.display='none';
+  document.getElementById('userChip').style.display='none';
+  document.getElementById('adminPanel').style.display='none';
+  document.getElementById('loginUser').value='';document.getElementById('loginPass').value='';
+  document.getElementById('authErr').textContent='';
+  switchTab('login');
+};
+
+/* render */
+function emojiFor(u){const em=['🐉','🦅','🦊','🐺','🌙','⚡','🔮','💜','🎮','🐯','🦁','🌊','🔥','🌸','🎯'];return em[u.split('').reduce((a,c)=>a+c.charCodeAt(0),0)%em.length];}
+
+function divBadge(div){
+  if(!div)return'';
+  const icon=DIV_ICONS[div]||'';
+  return`<span class="div-badge div-${div}">${icon} ${div}</span>`;
+}
+
+function renderBoard(){
+  const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
+  const sorted=Object.keys(users).filter(u=>{
+    if(u===ADMIN)return false;
+    if(divFilter==='none')return!users[u].divisi;
+    if(divFilter)return users[u].divisi===divFilter;
+    return true;
+  }).sort((a,b)=>users[b].pts-users[a].pts);
+
+  /* podium */
+  const pod=document.getElementById('podium');
+  const allTop3=sorted.slice(0,3);
+  if(allTop3.length===0){pod.innerHTML='';}else{
+    const cl=['p1','p2','p3'],lb=['#1','#2','#3'],cr=['👑','',''];
+    pod.innerHTML=allTop3.map((u,i)=>{
+      const isYou=u===session;
+      const avIn=users[u]?.avatar?`<img src="${users[u].avatar}" alt="${u}"/>`:`<span>${emojiFor(u)}</span>`;
+      return`<div class="podium-card ${cl[i]}">
+        ${cr[i]?`<span class="crown">${cr[i]}</span>`:''}
+        <span class="p-badge">${lb[i]}</span>
+        <div class="p-avatar">${avIn}</div>
+        <div class="p-name">${u}${isYou?'<span class="you-tag">Kamu</span>':''}</div>
+        <div class="p-score">${users[u].pts.toLocaleString()} pts</div>
+        ${divBadge(users[u].divisi)}
+      </div>`;
+    }).join('');
+  }
+
+  /* rows */
+  const rowsEl=document.getElementById('boardRows');
+  const filtered=sorted.filter(u=>u.toLowerCase().includes(q));
+  if(filtered.length===0){rowsEl.innerHTML=`<div class="empty-state"><div class="big">🔍</div>${q?'Tidak ada hasil untuk "'+q+'"':'Belum ada peserta'}</div>`;return;}
+  rowsEl.innerHTML=filtered.map(u=>{
+    const rank=sorted.indexOf(u)+1;
+    const isYou=u===session;
+    const avIn=users[u]?.avatar?`<img src="${users[u].avatar}" alt="${u}"/>`:`<span>${emojiFor(u)}</span>`;
+    const pts=users[u].pts,prev=users[u].prevPts??pts,delta=pts-prev;
+    const dc=delta>0?'up':delta<0?'down':'flat';
+    const ds=delta>0?`↑${delta}`:delta<0?`↓${Math.abs(delta)}`:'—';
+    return`<div class="lb-row${isYou?' is-you':''}">
+      <span class="rank-num">${rank}</span>
+      <div class="player-cell">
+        <div class="mini-av">${avIn}</div>
+        <div>
+          <div class="pname">${u}${isYou?'<span class="you-tag">Kamu</span>':''}${divBadge(users[u].divisi)}</div>
+          <div class="ptag">bergabung ${new Date(users[u].joined).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</div>
+        </div>
+      </div>
+      <div class="score-cell">${pts.toLocaleString()}</div>
+      <div class="delta-cell ${dc}">${ds}</div>
+    </div>`;
+  }).join('');
+}
+
+/* admin */
+function openAddPts(){
+  const t=document.getElementById('adminTarget').value.trim().toLowerCase();
+  if(!t){showToast('Isi username target','error');return;}
+  if(!users[t]){showToast('User tidak ditemukan','error');return;}
+  addPtsTarget=t;document.getElementById('targetUserLabel').textContent=t;
+  document.getElementById('ptsInput').value='';document.getElementById('ptsErr').textContent='';
+  document.getElementById('addPtsOverlay').classList.add('show');
+}
+function closeAddPts(){document.getElementById('addPtsOverlay').classList.remove('show');addPtsTarget=null;}
+function confirmAddPts(){
+  const v=parseInt(document.getElementById('ptsInput').value);
+  if(isNaN(v)||v<0){document.getElementById('ptsErr').textContent='Masukkan angka valid';return;}
+  users[addPtsTarget].prevPts=users[addPtsTarget].pts;
+  users[addPtsTarget].pts+=v;LS.set('lb_users',users);
+  closeAddPts();renderBoard();showToast(`+${v} poin untuk ${addPtsTarget} ✅`,'success');
+}
+function adminDelete(){
+  const t=document.getElementById('adminTarget').value.trim().toLowerCase();
+  if(!t||!users[t]){showToast('User tidak ditemukan','error');return;}
+  if(t===ADMIN){showToast('Tidak bisa hapus admin','error');return;}
+  if(!confirm(`Hapus user "${t}"?`))return;
+  delete users[t];LS.set('lb_users',users);renderBoard();showToast(`User ${t} dihapus`,'info');
+}
+function adminReset(){
+  if(!confirm('Reset semua poin ke 0?'))return;
+  Object.keys(users).forEach(u=>{users[u].prevPts=users[u].pts;users[u].pts=0;});
+  LS.set('lb_users',users);renderBoard();showToast('Semua poin direset ✅','info');
+}
+
+/* enter key */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    if(document.getElementById('loginForm').style.display!=='none')doLogin();
+    else if(document.getElementById('registerForm').style.display!=='none')doRegister();
+  }
+});
+
+/* init */
+applySiteSettings();
+if(session&&users[session])enterApp();
+else document.getElementById('authOverlay').classList.add('show');
+</script>
+</body>
+</html>
